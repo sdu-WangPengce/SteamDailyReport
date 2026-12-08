@@ -1,0 +1,31 @@
+name: Keepalive
+
+# 保活：公开仓库若连续 60 天没有任何「活动」（push / PR / issue 等），
+# GitHub 会自动禁用所有 schedule 定时任务，且定时任务自身的运行不算活动。
+# 本工作流每月提交一次空提交，把活动续上，防止 Steam Snapshot / Daily Report 被静默禁用。
+# 手动补一次：Actions → Keepalive → Run workflow。
+
+on:
+  schedule:
+    # 每月 1 号 03:23 UTC（北京 11:23）；避开整点，减少 Actions 排队延迟
+    - cron: "23 3 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: 提交空提交保活
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keepalive $(date -u +%Y-%m-%d)"
+          git push
+          echo "✅ 已提交保活提交，仓库活动时间已刷新"
